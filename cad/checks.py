@@ -51,11 +51,12 @@ def main():
     out = {"project": "ORION", "status": "pending", "checks": {},
            "assumptions_and_limits": [
                "CAD/software verification only; no printed part, motor, servo, battery or firmware has been physically built or tested.",
-               "2x 130 12 V motors are assumed to reach 12,000-18,000 RPM no-load on a charged 3S LiPo; loaded RPM is lower and must be measured.",
+               "2 x 130 12 V motors are assumed to reach 12,000-18,000 RPM no-load on a charged 3S LiPo; loaded RPM is lower and must be measured.",
                "Flywheel launch velocity is an analytical estimate, not a measured value.",
                "Printer bed assumed 220 x 220 x 250 mm; check the club printer before slicing.",
-               "STS3215 dimensions (45.2 x 24.7 x 35.2 mm) and 6-inch bearing dims are envelope assumptions; measure parts before final assembly.",
-               "Relay module coil current/5 V rail and ESP32 USB power budget must be checked on the bench."]}
+               "MG996R dimensions (40.7 x 19.7 x 42.9 mm overall, 26.8 mm ear offset, 49.5 mm ear pitch) and 6-inch bearing dims are envelope assumptions; measure parts before final assembly.",
+               "MG996R servos are driven by ESP32 PWM (50 Hz, 5 V from a 5 A buck); the official ~160 deg usable rotation is assumed, so software pan is limited to ±70 deg.",
+               "Relay module coil current/5 V rail, 5 V buck output and ESP32 USB power budget must be checked on the bench."]}
     # 1. Printed parts valid + bed fit + exported files
     manifest_path = os.path.join(ROOT, "cad", "exports", "manifest.json")
     manifest = json.load(open(manifest_path))
@@ -80,9 +81,20 @@ def main():
                                       "count_total": manifest["total_printed_parts_counted"],
                                       "total_mass_g": manifest["total_printed_mass_g"],
                                       "printer_bed_mm": list(P.PRINTER_BED), "parts": part_rows}
+    out["checks"]["servo_selection"] = {
+        "ok": (P.PAN_MAX_DEG - P.PAN_MIN_DEG) < 160.0 and (P.TILT_MAX_DEG - P.TILT_MIN_DEG) < 160.0,
+        "servo": "2 x MG996R 180-class PWM servo (9.4 kg-cm @ 4.8 V, 11 kg-cm @ 6 V, metal gear)",
+        "control": "ESP32 GPIO18 (pan) / GPIO19 (tilt), 50 Hz LEDC PWM; 5 V 5 A buck from fused 3S branch",
+        "software_pan_sweep_deg": [P.PAN_MIN_DEG, P.PAN_MAX_DEG],
+        "software_pan_span_deg": P.PAN_MAX_DEG - P.PAN_MIN_DEG,
+        "assumed_usable_rotation_deg": 160.0,
+        "pan_end_margin_each_deg": round((160.0 - (P.PAN_MAX_DEG - P.PAN_MIN_DEG)) / 2.0, 1),
+        "software_tilt_range_deg": [P.TILT_MIN_DEG, P.TILT_MAX_DEG],
+        "note": "MG996R is analog PWM with no position feedback; verify usable rotation and mechanical centring on the bench."}
     # 2. Envelope across pan/tilt extremes
+    pan_sweep = [P.PAN_MIN_DEG, 0.0, P.PAN_MAX_DEG]
     mins = [1e9, 1e9, 1e9]; maxs = [-1e9, -1e9, -1e9]
-    for pan in range(0, 360, 45):
+    for pan in pan_sweep:
         for tilt in (P.TILT_MIN_DEG, 0.0, P.TILT_MAX_DEG):
             scene = assembly.build_scene(pan, tilt, include_refs=True)
             for grp in scene.values():
@@ -97,7 +109,7 @@ def main():
     out["checks"]["envelope"] = {"ok": env_ok, "min_mm": [round(v, 2) for v in mins],
                                  "max_mm": [round(v, 2) for v in maxs], "size_mm": size,
                                  "limit_mm": list(P.MAX_ENVELOPE),
-                                 "pan_sweep_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+                                 "pan_sweep_deg": pan_sweep,
                                  "tilt_sweep_deg": [P.TILT_MIN_DEG, 0.0, P.TILT_MAX_DEG]}
     # 3a. Zero-pose all pairs overlap
     scene0 = assembly.build_scene(0, 0, include_refs=True)
@@ -127,7 +139,8 @@ def main():
     # 3c. pan+tilt sweep moving vs static incl. references
     sweep_hits = []
     combos = 0
-    for pan in range(0, 360, 45):
+    pan_sweep_collision = [P.PAN_MIN_DEG, -35.0, 0.0, 35.0, P.PAN_MAX_DEG]
+    for pan in pan_sweep_collision:
         for tilt in (P.TILT_MIN_DEG, P.TILT_MAX_DEG):
             sc = assembly.build_scene(pan, tilt, include_refs=True)
             mov = {**sc["pan_static"], **sc["tilt"]}
@@ -138,6 +151,7 @@ def main():
                     if abs(v) > OVERLAP_EPS:
                         sweep_hits.append([pan, tilt, n1, n2, round(v, 2)])
     out["checks"]["pan_tilt_collision_sweep"] = {"ok": len(sweep_hits) == 0, "hits": sweep_hits,
+                                                  "pan_angles_deg": pan_sweep_collision,
                                                   "pairs_tested": combos}
     # 3d. tilt clearance above pan deck at worst downward tilt
     sc = assembly.build_scene(0, P.TILT_MIN_DEG, include_refs=False)

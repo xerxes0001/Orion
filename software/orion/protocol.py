@@ -1,133 +1,57 @@
-"""Feetech STS3215 serial-bus packet helpers and ESP32 JSON-line framing.
+"""ORION PWM-servo helpers and ESP32 JSON-line command framing.
 
-STS3215 register addresses used here (verify against your servo manual):
-  Torque_Enable = 40 (0x28, 1 byte)
-  Goal_Position = 42 (0x2A, 2 bytes little-endian, 0..4095)
-  Present_Position = 56 (0x38, 2 bytes little-endian, 0..4095)
-Packet: FF FF ID LEN INST PARAMS... CHECKSUM ; LEN = len(params)+2 ;
-CHECKSUM = ~(ID + LEN + INST + sum(PARAMS)) & 0xFF.
-Status: FF FF ID LEN ERROR PARAMS... CHECKSUM ; LEN = len(params)+2.
+The MG996R servos are standard 50 Hz hobby PWM servos driven directly by the
+ESP32 (GPIO18 pan, GPIO19 tilt). Angle commands are sent over the same USB
+serial line as the firing commands; there is no separate servo bus.
 """
-from dataclasses import dataclass
-from typing import List, Optional, Tuple, Dict
-
-INST_PING = 0x01
-INST_READ = 0x02
-INST_WRITE = 0x03
-INST_REG_WRITE = 0x04
-INST_ACTION = 0x05
-INST_SYNC_READ = 0x82
-INST_SYNC_WRITE = 0x83
-BROADCAST_ID = 0xFE
+import math
 
 
 class ProtocolError(ValueError):
     pass
 
 
-def checksum(body: bytes) -> int:
-    """body = ID,LEN,INST/PARAMS bytes after the two 0xFF header bytes (excludes checksum)."""
-    return (~sum(body)) & 0xFF
+SERVO_PWM_FREQ_HZ = 50
+SERVO_PWM_RES_BITS = 16
+SERVO_PULSE_MIN_US = 500.0
+SERVO_PULSE_MAX_US = 2500.0
+SERVO_PULSE_CENTER_US = 1500.0
+SERVO_US_PER_DEG = 2000.0 / 180.0   # 500..2500 us maps to a 180 deg class servo
+SERVO_PAN_MIN_DEG = -70.0
+SERVO_PAN_MAX_DEG = 70.0
+SERVO_TILT_MIN_DEG = -12.0
+SERVO_TILT_MAX_DEG = 20.0
 
 
-def build_packet(servo_id: int, instruction: int, params: bytes = b"") -> bytes:
-    if not 0 <= servo_id <= 0xFE:
-        raise ProtocolError("servo_id out of range")
-    if not 0 <= instruction <= 0xFF:
-        raise ProtocolError("instruction out of range")
-    params = bytes(params)
-    length = len(params) + 2
-    if length > 0xFE:
-        raise ProtocolError("packet too long")
-    body = bytes([servo_id & 0xFF, length, instruction & 0xFF]) + params
-    return bytes([0xFF, 0xFF]) + body + bytes([checksum(body)])
+def clamp(value: float, lo: float, hi: float) -> float:
+    if not math.isfinite(float(value)):
+        raise ProtocolError("angle must be finite")
+    return max(float(lo), min(float(hi), float(value)))
 
 
-def build_read_packet(servo_id: int, address: int, length: int) -> bytes:
-    if not 0 <= address <= 0xFF or not 1 <= length <= 0xFF:
-        raise ProtocolError("invalid read address/length")
-    return build_packet(servo_id, INST_READ, bytes([address & 0xFF, length & 0xFF]))
+def angle_to_pulse_us(angle_deg: float, trim_us: float = 0.0) -> float:
+    """Convert logical servo angle (0 = centred) to PWM high time."""
+    if not math.isfinite(float(angle_deg)):
+        raise ProtocolError("angle must be finite")
+    pulse = SERVO_PULSE_CENTER_US + float(angle_deg) * SERVO_US_PER_DEG + float(trim_us)
+    if not SERVO_PULSE_MIN_US <= pulse <= SERVO_PULSE_MAX_US:
+        raise ProtocolError(f"pulse {pulse:.1f} us outside {SERVO_PULSE_MIN_US:.0f}..{SERVO_PULSE_MAX_US:.0f} us")
+    return pulse
 
 
-def build_write_packet(servo_id: int, address: int, data: bytes) -> bytes:
-    data = bytes(data)
-    if not 0 <= address <= 0xFF or not data:
-        raise ProtocolError("invalid write address/data")
-    return build_packet(servo_id, INST_WRITE, bytes([address & 0xFF]) + data)
+def pulse_us_to_duty(pulse_us: float, freq_hz: float = SERVO_PWM_FREQ_HZ,
+                     res_bits: int = SERVO_PWM_RES_BITS) -> int:
+    if not SERVO_PULSE_MIN_US <= float(pulse_us) <= SERVO_PULSE_MAX_US:
+        raise ProtocolError("pulse out of servo range")
+    if freq_hz <= 0 or not 1 <= res_bits <= 20:
+        raise ProtocolError("invalid PWM frequency/resolution")
+    period_us = 1_000_000.0 / float(freq_hz)
+    duty = int(round((float(pulse_us) / period_us) * ((1 << int(res_bits)) - 1)))
+    return max(0, min((1 << int(res_bits)) - 1, duty))
 
 
-def build_sync_write_packet(address: int, data_len: int, writes: Dict[int, bytes]) -> bytes:
-    if not writes:
-        raise ProtocolError("sync write needs at least one servo")
-    params = bytearray([address & 0xFF, data_len & 0xFF])
-    for sid, data in writes.items():
-        data = bytes(data)
-        if len(data) != data_len:
-            raise ProtocolError(f"servo {sid}: expected {data_len} data bytes")
-        if not 0 <= sid <= 0xFD:
-            raise ProtocolError("invalid sync write servo id")
-        params.append(sid & 0xFF)
-        params.extend(data)
-    return build_packet(BROADCAST_ID, INST_SYNC_WRITE, bytes(params))
-
-
-@dataclass
-class StatusPacket:
-    servo_id: int
-    error: int
-    params: bytes
-    consumed: int
-
-
-def parse_status_from_buffer(buffer: bytes, expected_id: Optional[int] = None) -> Optional[StatusPacket]:
-    """Scan buffer for the first valid status packet. Returns None if incomplete/invalid."""
-    i = 0
-    n = len(buffer)
-    while i + 4 <= n:
-        if buffer[i] != 0xFF or buffer[i + 1] != 0xFF:
-            i += 1
-            continue
-        sid = buffer[i + 2]
-        length = buffer[i + 3]
-        if length < 2:
-            i += 2
-            continue
-        total = 4 + length
-        if i + total > n:
-            return None
-        frame = buffer[i:i + total]
-        calc = checksum(frame[2:-1])
-        if calc != frame[-1]:
-            i += 2
-            continue
-        error = frame[4]
-        params = frame[5:-1]
-        if expected_id is not None and sid != expected_id:
-            i += total
-            continue
-        return StatusPacket(servo_id=sid, error=error, params=params, consumed=i + total)
-    return None
-
-
-def angle_to_ticks(angle_deg: float, zero_ticks: int = 2048, sign: int = 1,
-                   ticks_per_turn: int = 4096) -> int:
-    ticks = int(round(zero_ticks + sign * (angle_deg / 360.0) * ticks_per_turn))
-    return ticks % ticks_per_turn
-
-
-def ticks_to_angle(ticks: int, zero_ticks: int = 2048, sign: int = 1,
-                   ticks_per_turn: int = 4096) -> float:
-    delta = (ticks - zero_ticks + ticks_per_turn / 2.0) % ticks_per_turn - ticks_per_turn / 2.0
-    return sign * delta / ticks_per_turn * 360.0
-
-
-def encode_position(ticks: int) -> bytes:
-    if not 0 <= ticks <= 4095:
-        raise ProtocolError("position ticks must be 0..4095")
-    return bytes([ticks & 0xFF, (ticks >> 8) & 0xFF])
-
-
-def decode_position(data: bytes) -> int:
-    if len(data) < 2:
-        raise ProtocolError("position needs 2 bytes")
-    return data[0] | (data[1] << 8)
+def format_servo_command(pan_deg: float, tilt_deg: float) -> str:
+    """Format the ESP32 SERVO command; inputs must already be clamped."""
+    if not (math.isfinite(float(pan_deg)) and math.isfinite(float(tilt_deg))):
+        raise ProtocolError("servo angles must be finite")
+    return f"SERVO {float(pan_deg):.2f} {float(tilt_deg):.2f}"

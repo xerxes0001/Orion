@@ -60,8 +60,8 @@ def base_half(side):
             # hex nut trap, 5.6 A/F, 2.6 deep in underside
             hexw = cq.Workplane("XY").workplane(offset=P.BASE_Z0).center(hx, hy).polygon(6, 6.3).extrude(2.6)
             s = s.cut(hexw)
-    # pan servo bracket holes at R=27 on X/Y axes
-    for hx, hy in [(27, 0), (-27, 0), (0, 27), (0, -27)]:
+    # pan servo bracket holes at 45 deg pattern, R=29
+    for hx, hy in P.PAN_MOUNT_POS:
         if (hx < 0 and side < 0) or (hx >= 0 and side > 0):
             s = cut_cyl(s, 3.4, P.BASE_Z1 - P.BASE_Z0 + 2, "Z", hx, hy, P.BASE_Z0 - 1)
             hexw = cq.Workplane("XY").workplane(offset=P.BASE_Z0).center(hx, hy).polygon(6, 6.3).extrude(2.6)
@@ -94,15 +94,20 @@ def bearing_clamp():
 
 def pan_servo_bracket():
     s = cyl(P.PAN_BRACKET_FLANGE_D, P.PAN_BRACKET_FLANGE_H, "Z", 0, 0, 0)
-    for hx, hy in [(27, 0), (-27, 0), (0, 27), (0, -27)]:
+    for hx, hy in P.PAN_MOUNT_POS:
         s = cut_cyl(s, 3.4, 10, "Z", hx, hy, -1)
     ox, oy = P.PAN_BRACKET_OUTER
     px, py = P.PAN_BRACKET_POCKET
-    collar = box(-ox / 2, ox / 2, -oy / 2, oy / 2, P.PAN_BRACKET_FLANGE_H, P.PAN_BRACKET_FLANGE_H + P.PAN_BRACKET_H)
+    z_top = P.PAN_BRACKET_FLANGE_H + P.PAN_BRACKET_COLLAR_H
+    collar = box(-ox / 2, ox / 2, -oy / 2, oy / 2, P.PAN_BRACKET_FLANGE_H, z_top)
     s = s.union(collar)
-    s = s.cut(box(-px / 2, px / 2, -py / 2, py / 2, P.PAN_BRACKET_FLANGE_H - 0.5, P.PAN_BRACKET_FLANGE_H + P.PAN_BRACKET_H + 1))
-    # wire exit notch +X side
-    s = s.cut(box(20, 31, -4, 4, 19, 27))
+    # through-pocket for MG996R case; servo bottom rests on base top at Z=12
+    s = s.cut(box(-px / 2, px / 2, -py / 2, py / 2, -1, z_top + 1))
+    # wire exit notch on +X wall, open to the bottom of the collar
+    s = s.cut(box(18, 31, -4, 4, P.PAN_BRACKET_FLANGE_H - 0.5, P.PAN_BRACKET_FLANGE_H + 10))
+    # M3 self-tapping pilots in collar top for servo mounting ears (49.5 mm pitch)
+    for hx in (-P.PAN_BRACKET_EAR_PILOT_X, P.PAN_BRACKET_EAR_PILOT_X):
+        s = cut_cyl(s, 2.8, 9.0, "Z", hx, 0, z_top - 8.0)
     return s
 
 
@@ -141,10 +146,18 @@ def yoke_right():
     s = foot.union(tower)
     for hx, hy in [(53, -14), (53, 14), (67, -14), (67, 14)]:
         s = cut_cyl(s, 3.4, 10, "Z", hx, hy, P.YOKE_FOOT_Z0 - 1)
-    # servo pocket from outer face X=84 inward to 47.2
-    s = s.cut(box(P.TILT_BODY_X0, P.RTWR_X1 + 1, -P.TILT_POCKET_Y, P.TILT_POCKET_Y, P.TILT_POCKET_Z0, P.TILT_POCKET_Z1))
-    # spline clearance through front wall (1.2 mm)
-    s = cut_cyl(s, 20.0, 4.0, "X", P.RTWR_X0 - 1, 0, P.TILT_AXIS_Z)
+    # output boss/spline clearance through front wall
+    s = cut_cyl(s, 18.0, 4.0, "X", P.RTWR_X0 - 1, 0, P.TILT_AXIS_Z)
+    # MG996R case front pocket up to ear mounting plane
+    s = s.cut(box(P.TILT_BODY_X0, P.TILT_EAR_X0 + 0.1,
+                  -P.TILT_BODY_POCKET_Y, P.TILT_BODY_POCKET_Y,
+                  P.TILT_AXIS_Z - P.TILT_BODY_POCKET_Z, P.TILT_AXIS_Z + P.TILT_BODY_POCKET_Z))
+    # outer insertion/ear/access pocket open at +X face
+    s = s.cut(box(P.TILT_EAR_X0, P.RTWR_X1 + 1, -11.0, 11.0,
+                  P.TILT_AXIS_Z - P.TILT_EAR_POCKET_Z, P.TILT_AXIS_Z + P.TILT_EAR_POCKET_Z))
+    # ear screw pilots (M3 self-tapping) into the 7.7 mm front plate
+    for sz in (-P.TILT_EAR_PILOT_Z, P.TILT_EAR_PILOT_Z):
+        s = cut_cyl(s, 2.8, 6.2, "X", P.TILT_EAR_X0 - 6.0, 0, P.TILT_AXIS_Z + sz)
     # cap pilot holes along X from outer face
     for hy, hz in [(19, 118), (-19, 118), (19, 158), (-19, 158)]:
         s = cut_cyl(s, 2.8, 10, "X", P.RTWR_X1 - 10, hy, hz)
@@ -153,8 +166,7 @@ def yoke_right():
 
 def tilt_servo_cap():
     plate = box(P.TILT_CAP_X0, P.TILT_CAP_X1, -24, 24, 108, 168)
-    boss = box(P.TILT_BODY_X0 + P.TILT_BODY[0], P.TILT_CAP_X0, -12, 12, 122, 154)
-    s = plate.union(boss)
+    s = plate
     for hy, hz in [(19, 118), (-19, 118), (19, 158), (-19, 158)]:
         s = cut_cyl(s, 3.4, 6, "X", P.TILT_CAP_X0 - 1, hy, hz)
     return s

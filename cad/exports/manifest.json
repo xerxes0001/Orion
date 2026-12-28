@@ -11,8 +11,8 @@
       "name": "base_left",
       "quantity": 1,
       "material": "PLA",
-      "volume_cm3": 142.87,
-      "mass_g_each": 177.2,
+      "volume_cm3": 142.78,
+      "mass_g_each": 177.0,
       "bbox_mm": [
         120.0,
         200.0,
@@ -20,8 +20,8 @@
       ],
       "stl": "cad/exports/stl/orion_base_left.stl",
       "step": "cad/exports/step/parts/orion_base_left.step",
-      "stl_bytes": 107084,
-      "step_bytes": 214049
+      "stl_bytes": 121084,
+      "step_bytes": 241663
     },
     {
       "name": "base_right",
@@ -36,8 +36,8 @@
       ],
       "stl": "cad/exports/stl/orion_base_right.stl",
       "step": "cad/exports/step/parts/orion_base_right.step",
-      "stl_bytes": 125284,
-      "step_bytes": 252323
+      "stl_bytes": 124084,
+      "step_bytes": 224270
     },
     {
       "name": "base_splice",
@@ -75,17 +75,17 @@
       "name": "pan_servo_bracket",
       "quantity": 1,
       "material": "PETG",
-      "volume_cm3": 24.36,
-      "mass_g_each": 30.9,
+      "volume_cm3": 30.45,
+      "mass_g_each": 38.7,
       "bbox_mm": [
         66.0,
         66.0,
-        18.0
+        26.8
       ],
       "stl": "cad/exports/stl/orion_pan_servo_bracket.stl",
       "step": "cad/exports/step/parts/orion_pan_servo_bracket.step",
-      "stl_bytes": 66884,
-      "step_bytes": 84752
+      "stl_bytes": 92084,
+      "step_bytes": 85457
     },
     {
       "name": "pan_deck",
@@ -123,8 +123,8 @@
       "name": "yoke_right",
       "quantity": 1,
       "material": "PETG",
-      "volume_cm3": 146.26,
-      "mass_g_each": 185.7,
+      "volume_cm3": 146.3,
+      "mass_g_each": 185.8,
       "bbox_mm": [
         42.0,
         46.0,
@@ -132,24 +132,24 @@
       ],
       "stl": "cad/exports/stl/orion_yoke_right.stl",
       "step": "cad/exports/step/parts/orion_yoke_right.step",
-      "stl_bytes": 116084,
-      "step_bytes": 87598
+      "stl_bytes": 142084,
+      "step_bytes": 112029
     },
     {
       "name": "tilt_servo_cap",
       "quantity": 1,
       "material": "PETG",
-      "volume_cm3": 9.76,
-      "mass_g_each": 12.4,
+      "volume_cm3": 8.53,
+      "mass_g_each": 10.8,
       "bbox_mm": [
-        4.6,
+        3.0,
         48.0,
         60.0
       ],
       "stl": "cad/exports/stl/orion_tilt_servo_cap.stl",
       "step": "cad/exports/step/parts/orion_tilt_servo_cap.step",
-      "stl_bytes": 52684,
-      "step_bytes": 48411
+      "stl_bytes": 51884,
+      "step_bytes": 34595
     },
     {
       "name": "cradle_frame",
@@ -249,10 +249,10 @@
     }
   ],
   "assembly_step": "cad/exports/step/orion_assembly.step",
-  "assembly_step_bytes": 1848361,
+  "assembly_step_bytes": 1980362,
   "assembly_articulated_step": "cad/exports/step/orion_assembly_articulated.step",
-  "assembly_articulated_step_bytes": 1938177,
+  "assembly_articulated_step_bytes": 2071964,
   "total_printed_parts_counted": 17,
-  "total_printed_mass_g": 1347.1,
-  "build_seconds": 25.1
+  "total_printed_mass_g": 1353.2,
+  "build_seconds": 26.1
 }

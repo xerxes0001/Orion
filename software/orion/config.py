@@ -6,28 +6,19 @@ from typing import Any, Dict
 
 @dataclass
 class ServoConfig:
-    port: str = "/dev/ttyUSB0"
-    baudrate: int = 1000000
-    pan_id: int = 1
-    tilt_id: int = 2
-    pan_zero_ticks: int = 2048
-    tilt_zero_ticks: int = 2048
-    pan_sign: int = 1
-    tilt_sign: int = 1
-    ticks_per_turn: int = 4096
-    pan_min_deg: float = -120.0
-    pan_max_deg: float = 120.0
+    # Analog PWM MG996R servos driven by ESP32 GPIO18 (pan) / GPIO19 (tilt).
+    # No servo serial port is needed: servo commands share the ESP32 USB link.
+    pan_min_deg: float = -70.0
+    pan_max_deg: float = 70.0
     tilt_min_deg: float = -12.0
     tilt_max_deg: float = 20.0
-    torque_enable_addr: int = 40
-    goal_position_addr: int = 42
-    present_position_addr: int = 56
-    timeout_s: float = 0.05
+    pan_sign: int = 1
+    tilt_sign: int = 1
 
 
 @dataclass
 class FireConfig:
-    port: str = "/dev/ttyUSB1"
+    port: str = "/dev/ttyUSB0"
     baudrate: int = 115200
     heartbeat_interval_s: float = 0.25
     command_timeout_s: float = 0.35
@@ -105,6 +96,12 @@ def load_config(path: str = None) -> SystemConfig:
     # Always enforce geometry limits that match cad/params.py.
     cfg.servos.tilt_min_deg = max(-12.0, cfg.servos.tilt_min_deg)
     cfg.servos.tilt_max_deg = min(20.0, cfg.servos.tilt_max_deg)
-    cfg.servos.pan_min_deg = max(-120.0, cfg.servos.pan_min_deg)
-    cfg.servos.pan_max_deg = min(120.0, cfg.servos.pan_max_deg)
+    cfg.servos.pan_min_deg = max(-70.0, cfg.servos.pan_min_deg)
+    cfg.servos.pan_max_deg = min(70.0, cfg.servos.pan_max_deg)
+    if cfg.servos.pan_min_deg >= cfg.servos.pan_max_deg:
+        raise ValueError("servos.pan_min_deg must be less than pan_max_deg")
+    if cfg.servos.tilt_min_deg >= cfg.servos.tilt_max_deg:
+        raise ValueError("servos.tilt_min_deg must be less than tilt_max_deg")
+    cfg.servos.pan_sign = -1 if cfg.servos.pan_sign < 0 else 1
+    cfg.servos.tilt_sign = -1 if cfg.servos.tilt_sign < 0 else 1
     return cfg

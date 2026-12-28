@@ -1,122 +1,9 @@
 import unittest
 from orion import protocol as p
-from orion.servos import ServoBus, ServoRig
-from orion.config import ServoConfig
+from orion.calibrate import center_servos, make_calibration_json
+from orion.config import ServoConfig, load_config
 from orion.fire import FireLink, FireCommandError, FireLinkError
-
-
-def status_frame(sid, params=b"", error=0):
-    body = bytes([sid, len(params) + 2, error]) + params
-    return b"\xff\xff" + body + bytes([p.checksum(body)])
-
-
-class FakeSerialTransport:
-    def __init__(self):
-        self.written = bytearray()
-        self.queue = bytearray()
-        self.closed = False
-
-    def write(self, data):
-        self.written.extend(data)
-
-    def read(self, n=256):
-        if not self.queue:
-            return b""
-        out = bytes(self.queue[:n]); del self.queue[:n]
-        return out
-
-    def close(self):
-        self.closed = True
-
-
-class TestProtocolPackets(unittest.TestCase):
-    def test_checksum_and_ping(self):
-        self.assertEqual(p.checksum(bytes([1, 2, 1])), 0xFB)
-        self.assertEqual(p.build_packet(1, p.INST_PING), b"\xff\xff\x01\x02\x01\xfb")
-
-    def test_build_read_packet(self):
-        pkt = p.build_read_packet(2, 56, 2)
-        self.assertEqual(pkt[:5], b"\xff\xff\x02\x04\x02")
-        self.assertEqual(pkt[5:7], bytes([56, 2]))
-        self.assertEqual(pkt[-1], p.checksum(pkt[2:-1]))
-        with self.assertRaises(p.ProtocolError):
-            p.build_read_packet(1, 56, 0)
-
-    def test_parse_status_buffer_and_scan(self):
-        frame = status_frame(1, b"\x34\x12")
-        buf = b"\x00\x01" + frame
-        st = p.parse_status_from_buffer(buf, expected_id=1)
-        self.assertIsNotNone(st)
-        self.assertEqual(st.servo_id, 1)
-        self.assertEqual(st.error, 0)
-        self.assertEqual(st.params, b"\x34\x12")
-        self.assertIsNone(p.parse_status_from_buffer(b"\xff\xff\x01\x04\x00\x34"))
-        # bad checksum skipped
-        bad = bytearray(frame); bad[-1] ^= 0xFF
-        self.assertIsNone(p.parse_status_from_buffer(bytes(bad)))
-        # wrong ID skipped
-        self.assertIsNone(p.parse_status_from_buffer(frame, expected_id=2))
-
-    def test_sync_write_layout(self):
-        pkt = p.build_sync_write_packet(42, 2, {1: b"\x00\x08", 2: b"\x00\x07"})
-        self.assertEqual(pkt[:7], b"\xff\xff\xfe\x0a\x83\x2a\x02")
-        self.assertEqual(pkt[7:10], b"\x01\x00\x08")
-        self.assertEqual(pkt[10:13], b"\x02\x00\x07")
-        self.assertEqual(pkt[-1], p.checksum(pkt[2:-1]))
-        with self.assertRaises(p.ProtocolError):
-            p.build_sync_write_packet(42, 2, {1: b"\x00"})
-
-    def test_angle_tick_conversion(self):
-        self.assertEqual(p.angle_to_ticks(0), 2048)
-        self.assertEqual(p.angle_to_ticks(90), 3072)
-        self.assertEqual(p.angle_to_ticks(-90), 1024)
-        self.assertEqual(p.angle_to_ticks(180), 0)
-        self.assertEqual(p.angle_to_ticks(20, 2048, -1), 1820)
-        for a in (-90, -12.5, 0, 20, 120):
-            t = p.angle_to_ticks(a, 2048, 1)
-            self.assertAlmostEqual(p.ticks_to_angle(t, 2048, 1), a, delta=4096 / 360.0 / 2.0 + 1e-6)
-        self.assertEqual(p.decode_position(p.encode_position(3000)), 3000)
-        with self.assertRaises(p.ProtocolError):
-            p.encode_position(4096)
-
-
-class TestServoBusAndRig(unittest.TestCase):
-    def test_write_register_with_echo_and_ack(self):
-        tr = FakeSerialTransport()
-        bus = ServoBus(tr, timeout_s=0.02, delay_s=0.0)
-        sent = p.build_write_packet(1, 40, b"\x01")
-        # Echo sent packet then valid status ack; driver must skip echo and read status.
-        tr.queue.extend(sent + status_frame(1))
-        st = bus.write_register(1, 40, b"\x01")
-        self.assertEqual(st.error, 0)
-        self.assertEqual(bytes(tr.written), sent)
-
-    def test_read_register(self):
-        tr = FakeSerialTransport()
-        bus = ServoBus(tr, timeout_s=0.02)
-        tr.queue.extend(status_frame(2, p.encode_position(2048)))
-        data = bus.read_register(2, 56, 2)
-        self.assertEqual(p.decode_position(data), 2048)
-        self.assertEqual(bytes(tr.written), p.build_read_packet(2, 56, 2))
-
-    def test_rig_sync_write_clamp_and_enable(self):
-        class RecBus:
-            def __init__(self): self.calls = []
-            def sync_write(self, address, data_len, writes): self.calls.append((address, data_len, writes))
-        bus = RecBus(); cfg = ServoConfig(); rig = ServoRig(bus, cfg)
-        rig.enable(True)
-        self.assertEqual(bus.calls[-1], (40, 1, {1: b"\x01", 2: b"\x01"}))
-        self.assertTrue(rig.enabled)
-        pt, tt = rig.command(200.0, 45.0)  # both out of limits -> clamped to 120, 20
-        self.assertEqual(pt, p.angle_to_ticks(120.0, cfg.pan_zero_ticks, cfg.pan_sign))
-        self.assertEqual(tt, p.angle_to_ticks(20.0, cfg.tilt_zero_ticks, cfg.tilt_sign))
-        addr, dlen, writes = bus.calls[-1]
-        self.assertEqual((addr, dlen), (42, 2))
-        self.assertEqual(p.decode_position(writes[1]), pt)
-        self.assertEqual(p.decode_position(writes[2]), tt)
-        self.assertAlmostEqual(rig.angles_for(pt, tt)[0], 120.0, delta=4096 / 360.0 / 2.0 + 1e-6)
-        rig.enable(False)
-        self.assertEqual(bus.calls[-1], (40, 1, {1: b"\x00", 2: b"\x00"}))
+from orion.servos import ServoRig
 
 
 class FakeLineTransport:
@@ -129,6 +16,100 @@ class FakeLineTransport:
     def close(self): pass
 
 
+class TestPwmHelpers(unittest.TestCase):
+    def test_angle_to_pulse_and_duty(self):
+        self.assertAlmostEqual(p.angle_to_pulse_us(0), 1500.0)
+        self.assertAlmostEqual(p.angle_to_pulse_us(90), 2500.0)
+        self.assertAlmostEqual(p.angle_to_pulse_us(-90), 500.0)
+        self.assertAlmostEqual(p.angle_to_pulse_us(70), 1500.0 + 70 * 2000 / 180)
+        self.assertAlmostEqual(p.angle_to_pulse_us(-70), 1500.0 - 70 * 2000 / 180)
+        self.assertAlmostEqual(p.angle_to_pulse_us(0, 25.0), 1525.0)
+        full = (1 << 16) - 1
+        self.assertAlmostEqual(p.pulse_us_to_duty(1500) / full, 0.075, delta=1e-4)
+        self.assertAlmostEqual(p.pulse_us_to_duty(2500) / full, 0.125, delta=1e-4)
+        with self.assertRaises(p.ProtocolError):
+            p.angle_to_pulse_us(91.0)
+        with self.assertRaises(p.ProtocolError):
+            p.angle_to_pulse_us(float("nan"))
+        with self.assertRaises(p.ProtocolError):
+            p.pulse_us_to_duty(300.0)
+        with self.assertRaises(p.ProtocolError):
+            p.pulse_us_to_duty(1500.0, freq_hz=0)
+        with self.assertRaises(p.ProtocolError):
+            p.pulse_us_to_duty(1500.0, res_bits=21)
+
+    def test_clamp_and_format(self):
+        self.assertEqual(p.clamp(130, -70, 70), 70.0)
+        self.assertEqual(p.clamp(-130, -70, 70), -70.0)
+        self.assertEqual(p.format_servo_command(-12.345, 4.2), "SERVO -12.35 4.20")
+        with self.assertRaises(p.ProtocolError):
+            p.format_servo_command(float("inf"), 0)
+        with self.assertRaises(p.ProtocolError):
+            p.clamp(float("nan"), -1, 1)
+
+
+class TestServoRig(unittest.TestCase):
+    class RecLink:
+        def __init__(self): self.sent = []
+        def command(self, cmd): self.sent.append(cmd); return {"ok": True, "cmd": "SERVO"}
+
+    def test_command_clamps_and_applies_sign(self):
+        link = self.RecLink()
+        cfg = ServoConfig(pan_sign=-1, tilt_sign=1)
+        rig = ServoRig.from_config(link, cfg)
+        self.assertEqual(rig.command(200.0, 45.0), (70.0, 20.0))
+        self.assertEqual(link.sent[-1], "SERVO -70.00 20.00")
+        self.assertEqual(rig.read_angles(), (70.0, 20.0))
+        self.assertEqual(rig.command(-90.0, -50.0), (-70.0, -12.0))
+        self.assertEqual(link.sent[-1], "SERVO 70.00 -12.00")
+        rig.enable(True); self.assertTrue(rig.enabled)
+        rig.close(); self.assertFalse(rig.enabled)
+
+    def test_rig_rejects_non_finite(self):
+        link = self.RecLink(); rig = ServoRig(link, ServoConfig())
+        with self.assertRaises(ValueError):
+            rig.command(float("nan"), 0.0)
+
+    def test_center_and_calibration_json(self):
+        link = self.RecLink()
+        res = center_servos(link)
+        self.assertTrue(res["ok"])
+        self.assertEqual(link.sent, ["STOP", "SERVO 0.00 0.00"])
+        cfg = ServoConfig()
+        cal = make_calibration_json(cfg)
+        self.assertEqual(cal["servos"]["pan_min_deg"], -70.0)
+        self.assertEqual(cal["servos"]["pan_max_deg"], 70.0)
+        self.assertEqual(cal["servos"]["tilt_min_deg"], -12.0)
+        self.assertEqual(cal["servos"]["tilt_max_deg"], 20.0)
+
+    def test_config_clamps_geometry_and_rejects_bad_range(self):
+        cfg = load_config()
+        self.assertEqual((cfg.servos.pan_min_deg, cfg.servos.pan_max_deg), (-70.0, 70.0))
+        cfg.servos.pan_min_deg = -999
+        cfg.servos.pan_max_deg = 999
+        cfg.servos.pan_sign = -3
+        cfg.servos.tilt_sign = 0
+        # _apply/clamp paths are exercised through a temporary JSON file
+        import json, os, tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"servos": {"pan_min_deg": -999, "pan_max_deg": 999,
+                                      "tilt_min_deg": -99, "tilt_max_deg": 99,
+                                      "pan_sign": -3, "tilt_sign": 0}}, f)
+            loaded = load_config(path)
+            self.assertEqual((loaded.servos.pan_min_deg, loaded.servos.pan_max_deg), (-70.0, 70.0))
+            self.assertEqual((loaded.servos.tilt_min_deg, loaded.servos.tilt_max_deg), (-12.0, 20.0))
+            self.assertEqual((loaded.servos.pan_sign, loaded.servos.tilt_sign), (-1, 1))
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"servos": {"pan_min_deg": 50, "pan_max_deg": 10}}, f)
+            with self.assertRaises(ValueError):
+                load_config(path)
+        finally:
+            os.remove(path)
+
+
 class TestFireLink(unittest.TestCase):
     def test_commands_and_json(self):
         tr = FakeLineTransport([
@@ -136,6 +117,7 @@ class TestFireLink(unittest.TestCase):
             '{"ok":true,"cmd":"FIRE","relay":true}',
             '{"ok":false,"cmd":"FIRE","detail":"cooldown_or_watchdog"}',
             '{"ok":true,"cmd":"HB"}',
+            '{"ok":true,"cmd":"SERVO","servo_pan_deg":12.5,"servo_tilt_deg":3.0}',
         ])
         link = FireLink(tr)
         self.assertTrue(link.arm()["ok"])
@@ -144,7 +126,8 @@ class TestFireLink(unittest.TestCase):
             link.fire()
         self.assertEqual(cm.exception.response["detail"], "cooldown_or_watchdog")
         self.assertTrue(link.heartbeat()["ok"])
-        self.assertEqual(tr.sent, ["ARM", "FIRE", "FIRE", "HB"])
+        self.assertTrue(link.servo(12.5, 3.0)["ok"])
+        self.assertEqual(tr.sent, ["ARM", "FIRE", "FIRE", "HB", "SERVO 12.50 3.00"])
 
     def test_bad_json_and_transport_error(self):
         link = FireLink(FakeLineTransport(["not json"]))

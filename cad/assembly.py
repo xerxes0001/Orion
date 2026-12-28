@@ -26,12 +26,28 @@ def reference_shapes():
     for i, (x, y) in enumerate(P.FOOT_POS):
         r[f"rubber_foot_{i+1}"] = parts.cyl(P.FOOT_D, P.FOOT_H, "Z", x - P.FOOT_D / 2, y - P.FOOT_D / 2, 0)
     r["pan_bearing_ref"] = parts.ring(P.BRG_OD, P.BRG_ID, P.BRG_H, "Z", 0, 0, P.BRG_Z0)
-    # pan servo body (45.2 x 24.7 x 35.2) sitting on bracket flange at Z=16
-    r["pan_servo_ref"] = parts.box(-22.6, 22.6, -12.35, 12.35, P.PAN_SERVO_Z0, P.PAN_SERVO_Z1)
-    # tilt servo body in right yoke pocket
-    r["tilt_servo_ref"] = parts.box(P.TILT_BODY_X0, P.TILT_BODY_X0 + P.TILT_BODY[0],
-                                    -P.TILT_BODY[1] / 2, P.TILT_BODY[1] / 2,
-                                    P.TILT_AXIS_Z - P.TILT_BODY[2] / 2, P.TILT_AXIS_Z + P.TILT_BODY[2] / 2)
+    # pan MG996R servo: case sits on base top at Z=12, ears rest on bracket collar
+    pan_body = parts.box(-P.PAN_SERVO_BODY[0] / 2, P.PAN_SERVO_BODY[0] / 2,
+                         -P.PAN_SERVO_BODY[1] / 2, P.PAN_SERVO_BODY[1] / 2,
+                         P.PAN_SERVO_Z0, P.PAN_SERVO_Z1)
+    ear_z0 = P.PAN_SERVO_Z0 + P.PAN_SERVO_EAR_OFFSET
+    ear_z1 = ear_z0 + P.PAN_SERVO_EAR_T
+    ear_x0 = P.PAN_SERVO_BODY[0] / 2 - 0.5
+    ear_x1 = P.PAN_SERVO_EAR_LEN / 2
+    pan_ref = pan_body.union(parts.box(-ear_x1, -ear_x0, -10, 10, ear_z0, ear_z1))
+    pan_ref = pan_ref.union(parts.box(ear_x0, ear_x1, -10, 10, ear_z0, ear_z1))
+    r["pan_servo_ref"] = pan_ref
+    # tilt MG996R in right yoke: shaft -X, case X 47..84, ears sit on internal plate
+    tilt_body = parts.box(P.TILT_BODY_X0, P.TILT_BODY_X1,
+                          -P.TILT_BODY[1] / 2, P.TILT_BODY[1] / 2,
+                          P.TILT_AXIS_Z - P.TILT_BODY[2] / 2,
+                          P.TILT_AXIS_Z + P.TILT_BODY[2] / 2)
+    ear_z0 = P.TILT_AXIS_Z + P.TILT_BODY[2] / 2 - 0.5
+    ear_z1 = P.TILT_AXIS_Z + P.TILT_BODY[2] / 2 + 6.65
+    tilt_ref = tilt_body.union(parts.box(P.TILT_EAR_X0, P.TILT_EAR_X1, -10, 10, ear_z0, ear_z1))
+    tilt_ref = tilt_ref.union(parts.box(P.TILT_EAR_X0, P.TILT_EAR_X1, -10, 10,
+                                        2 * P.TILT_AXIS_Z - ear_z1, 2 * P.TILT_AXIS_Z - ear_z0))
+    r["tilt_servo_ref"] = tilt_ref
     # 130 motors (top spins about +X, bottom about -X; opposite wiring)
     r["motor_130_top"] = parts.cyl(P.MOTOR_130_D, P.MOTOR_130_L, "X", P.MOTOR_TOP_X0, P.WHEEL_CENTER_Y, P.WHEEL_TOP_Z)
     r["motor_130_bottom"] = parts.cyl(P.MOTOR_130_D, P.MOTOR_130_L, "X", P.MOTOR_BOT_X0, P.WHEEL_CENTER_Y, P.WHEEL_BOT_Z)

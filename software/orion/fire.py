@@ -97,6 +97,13 @@ class FireLink:
     def set_pulse_ms(self, ms: int) -> Dict[str, Any]:
         return self.command(f"PULSE {int(ms)}")
 
+    def servo(self, pan_deg: float, tilt_deg: float) -> Dict[str, Any]:
+        from .protocol import format_servo_command
+        return self.command(format_servo_command(pan_deg, tilt_deg))
+
+    def servo_command(self, pan_deg: float, tilt_deg: float) -> Dict[str, Any]:
+        return self.servo(pan_deg, tilt_deg)
+
     def close(self) -> None:
         close = getattr(self.transport, "close", None)
         if close:

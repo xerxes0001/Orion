@@ -52,10 +52,10 @@ class TestTargetTracker(unittest.TestCase):
 
     def test_deadband_and_limits(self):
         tr = TargetTracker(self.cfg, ServoConfig())
-        tr.pan_deg = 119.9; tr.tilt_deg = 19.9
+        tr.pan_deg = 69.9; tr.tilt_deg = 19.9
         tr.update(0.0, det(1270, 10), 1280, 720)
         s = tr.update(0.5, det(1270, 10), 1280, 720)
-        self.assertLessEqual(s.pan_deg, 120.0); self.assertLessEqual(s.tilt_deg, 20.0)
+        self.assertLessEqual(s.pan_deg, 70.0); self.assertLessEqual(s.tilt_deg, 20.0)
         # deadband keeps aim still
         tr2 = TargetTracker(self.cfg, ServoConfig())
         tr2.pan_deg = 10.0
@@ -75,16 +75,16 @@ class TestTargetTracker(unittest.TestCase):
 
     def test_search_reverses_at_pan_limit(self):
         tr = TargetTracker(self.cfg, ServoConfig())
-        tr.pan_deg = 119.5
+        tr.pan_deg = 69.5
         tr.update(0.0, None, 1280, 720)
         tr.update(0.1, None, 1280, 720)
         before = tr.search_dir
         s = tr.update(0.6, None, 1280, 720)
         self.assertTrue(s.searching)
-        self.assertEqual(s.pan_deg, 120.0)
+        self.assertEqual(s.pan_deg, 70.0)
         self.assertEqual(tr.search_dir, -before)
         s = tr.update(0.7, None, 1280, 720)
-        self.assertLess(s.pan_deg, 120.0)
+        self.assertLess(s.pan_deg, 70.0)
 
     def test_search_disabled_holds(self):
         tr = TargetTracker(ControlConfig(search_enabled=False), ServoConfig())

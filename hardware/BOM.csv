@@ -1,20 +1,20 @@
 category,item,qty,spec_or_notes,unit_estimate_inr,line_estimate_inr,source_status
-Electronics,STS3215 12 V serial bus servo,2,"Pan ID 1; tilt ID 2; 30 kg-cm class; confirm 12 V variant and 0-4095 position range before buying",1650,3300,From 26-item list; PRICE RISK - dominates budget; planning estimate
-Electronics,USB-to-Feetech TTL bus servo adapter,1,"USB-UART + DC power terminal for servo bus; 1 Mbps supported; powers pan/tilt daisy chain",420,420,From 26-item list; verify servo connector pinout
-Electronics,ESP32 DevKit V1 (ESP32-WROOM-32),1,"USB powered from laptop; 3.3 V logic; drives relay IN on GPIO26 and status LED on GPIO2",280,280,From 26-item list; planning estimate
+Electronics,MG996R 180-class metal-gear PWM servo,2,"Pan + tilt direct-drive; 40.7 x 19.7 x 42.9 mm, 55 g, 9.4 kg-cm @ 4.8 V / 11 kg-cm @ 6 V, 0.15 s/60 deg; 50 Hz 500-2500 us PWM; no position feedback; verify clone quality and included horns/screws",450,900,Planning estimate - verify local price before buying
+Electronics,5 V 5 A step-down buck converter / UBEC,1,"XL4015-class adjustable module or fixed 5 V UBEC; set/verify 5.0 V output with a meter before connecting servos; fed from 3 A-fused 12 V_SW branch; powers both MG996R servos only (not ESP32 5 V pin)",300,300,Planning estimate - verify local price before buying
+Electronics,ESP32 DevKit V1 (ESP32-WROOM-32),1,"USB powered from laptop; 3.3 V logic; drives relay IN on GPIO26, status LED on GPIO2, pan servo PWM on GPIO18 and tilt servo PWM on GPIO19 at 50 Hz",280,280,From 26-item list; planning estimate
 Electronics,5 V relay module 1-channel with optocoupler,1,"Single-channel; SPDT dry contacts rated >=10 A DC; 3.3 V-compatible trigger; verify active-high or active-low",65,65,Added for custom flywheel firing; planning estimate
 Electronics,USB webcam 720p,1,"30 fps; manual focus/exposure preferred; mounted on cradle; laptop owns camera pipeline",430,430,From 26-item list; planning estimate
 Launcher,130-size 12 V brushed DC motor,2,"One top + one bottom flywheel; wired in parallel with opposite polarity for counter-rotation; 2 mm shaft",95,190,Added to replace stock blaster; planning estimate
 Mechanical,6-inch turntable bearing (lazy susan),1,"Pan axis; 6 in / ~150 mm outer ring; sits on base clamp at Z=12-20.5 mm",190,190,From 26-item list; verify actual OD/ID fits 144/89 mm pocket
 Mechanical,608ZZ ball bearing,1,"8 x 22 x 7 mm; left tilt pivot on 8 mm pin",45,45,From 26-item list; planning estimate
-Power,3S LiPo 11.1 V 2200 mAh 25C+,1,"XT60 preferred; powers flywheel motors and 12 V servo bus; check 12 V servo input rating",1000,1000,From 26-item list; planning estimate
+Power,3S LiPo 11.1 V 2200 mAh 25C+,1,"XT60 preferred; powers flywheel motors and 5 V servo buck; check pack physical size/connector",1000,1000,From 26-item list; planning estimate
 Power,3S LiPo balance charger (B3-type),1,"With matching charge connector and balance lead; never charge unattended",240,240,From 26-item list; planning estimate
 Power,LiPo low-voltage alarm buzzer,1,"1S-6S balance-plug alarm; set 3.5 V/cell warning",75,75,Safety addition; planning estimate
-Power,Fuse holder + 7.5 A main fuse + 3 A servo-branch fuse,1,"Inline/blade holder for 12 V wiring; main fuse between battery and switch; 3 A fuse protects servo branch",65,65,Safety addition; planning estimate
+Power,Fuse holder + 7.5 A main fuse + 3 A buck-branch fuse,1,"Inline/blade holder for 12 V wiring; 7.5 A main fuse between battery and switch; 3 A fuse on 12 V side of 5 V buck branch",65,65,Safety addition; planning estimate
 Power,Master rocker switch,1,">=10 A DC rated; isolates battery before fuse/switch distribution",30,30,Safety addition; planning estimate
 Power,Emergency stop button,1,"Latching mushroom, normally-closed (NC) contact; wired in series with motor + before relay COM",95,95,Safety addition; planning estimate
-Fasteners,M3 screw/nut/washer assortment + M3 self-tapping screws,1,"Approx 60 pcs: M3x10/12/16/25, nuts, washers; pan bracket/servo horn/yoke/cradle/sled/magazine",160,160,Consumables; planning estimate
-Wiring,Hookup wire 18/22 AWG + XT60 + heat-shrink + zip ties + foam tape,1,"18 AWG motor power; 20-22 AWG servo/signal; tape for webcam/cable strain relief",150,150,Consumables; planning estimate
+Fasteners,M3 screw/nut/washer assortment + M3 self-tapping screws,1,"Approx 60 pcs: M3x10/12/16/25, nuts, washers; pan bracket, servo ears/horns, yoke/cradle/sled/magazine",160,160,Consumables; planning estimate
+Wiring,Hookup wire 18/22 AWG + XT60 + heat-shrink + zip ties + foam tape,1,"18 AWG motor/battery power; 20-22 AWG servo power/PWM signal; common-ground star point; tape for webcam/cable strain relief",150,150,Consumables; planning estimate
 Ammo,6 mm yellow hard BBs (bottle ~1000),1,"6.0 mm hard plastic BBs; do not use soft foam or metal projectiles; inspect for damage",150,150,Consumable; planning estimate
 3D printing,ORION printed parts (15 unique STL / 17 pieces),1,"See cad/exports/manifest.json; print in club lab; filament cost excluded per brief",0,0,Club lab printing free; excludes filament and machine time
 3D printing,Printed orange target (A4),1,"hardware/printed_target_A4.pdf; orange #FF7300 disk on white; print at 100% and tape flat",0,0,Club printer/paper; free

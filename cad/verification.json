@@ -6,7 +6,7 @@
       "ok": true,
       "count_unique": 15,
       "count_total": 17,
-      "total_mass_g": 1347.1,
+      "total_mass_g": 1353.2,
       "printer_bed_mm": [
         220.0,
         220.0,
@@ -17,14 +17,14 @@
           "name": "base_left",
           "valid": true,
           "solids": 1,
-          "volume_cm3": 142.87,
+          "volume_cm3": 142.78,
           "bbox_mm": [
             120.0,
             200.0,
             6.0
           ],
           "bed_fit": true,
-          "stl_triangles": 2140,
+          "stl_triangles": 2420,
           "stl_bbox_mm": [
             120.0,
             200.0,
@@ -43,7 +43,7 @@
             6.0
           ],
           "bed_fit": true,
-          "stl_triangles": 2504,
+          "stl_triangles": 2480,
           "stl_bbox_mm": [
             128.0,
             200.0,
@@ -93,18 +93,18 @@
           "name": "pan_servo_bracket",
           "valid": true,
           "solids": 1,
-          "volume_cm3": 24.36,
+          "volume_cm3": 30.45,
           "bbox_mm": [
             66.0,
             66.0,
-            18.0
+            26.8
           ],
           "bed_fit": true,
-          "stl_triangles": 1336,
+          "stl_triangles": 1840,
           "stl_bbox_mm": [
-            66.0,
+            65.96,
             65.98,
-            18.0
+            26.8
           ],
           "ok": true
         },
@@ -150,14 +150,14 @@
           "name": "yoke_right",
           "valid": true,
           "solids": 1,
-          "volume_cm3": 146.26,
+          "volume_cm3": 146.3,
           "bbox_mm": [
             42.0,
             46.0,
             111.0
           ],
           "bed_fit": true,
-          "stl_triangles": 2320,
+          "stl_triangles": 2840,
           "stl_bbox_mm": [
             42.0,
             46.0,
@@ -169,16 +169,16 @@
           "name": "tilt_servo_cap",
           "valid": true,
           "solids": 1,
-          "volume_cm3": 9.76,
+          "volume_cm3": 8.53,
           "bbox_mm": [
-            4.6,
+            3.0,
             48.0,
             60.0
           ],
           "bed_fit": true,
-          "stl_triangles": 1052,
+          "stl_triangles": 1036,
           "stl_bbox_mm": [
-            4.6,
+            3.0,
             48.0,
             60.0
           ],
@@ -300,11 +300,28 @@
         }
       ]
     },
+    "servo_selection": {
+      "ok": true,
+      "servo": "2 x MG996R 180-class PWM servo (9.4 kg-cm @ 4.8 V, 11 kg-cm @ 6 V, metal gear)",
+      "control": "ESP32 GPIO18 (pan) / GPIO19 (tilt), 50 Hz LEDC PWM; 5 V 5 A buck from fused 3S branch",
+      "software_pan_sweep_deg": [
+        -70.0,
+        70.0
+      ],
+      "software_pan_span_deg": 140.0,
+      "assumed_usable_rotation_deg": 160.0,
+      "pan_end_margin_each_deg": 10.0,
+      "software_tilt_range_deg": [
+        -12.0,
+        20.0
+      ],
+      "note": "MG996R is analog PWM with no position feedback; verify usable rotation and mechanical centring on the bench."
+    },
     "envelope": {
       "ok": true,
       "min_mm": [
         -120.0,
-        -101.16,
+        -100.0,
         0.0
       ],
       "max_mm": [
@@ -314,7 +331,7 @@
       ],
       "size_mm": [
         240.0,
-        202.32,
+        201.16,
         288.17
       ],
       "limit_mm": [
@@ -323,14 +340,9 @@
         300.0
       ],
       "pan_sweep_deg": [
-        0,
-        45,
-        90,
-        135,
-        180,
-        225,
-        270,
-        315
+        -70.0,
+        0.0,
+        70.0
       ],
       "tilt_sweep_deg": [
         -12.0,
@@ -355,7 +367,14 @@
     "pan_tilt_collision_sweep": {
       "ok": true,
       "hits": [],
-      "pairs_tested": 4560
+      "pan_angles_deg": [
+        -70.0,
+        -35.0,
+        0.0,
+        35.0,
+        70.0
+      ],
+      "pairs_tested": 2850
     },
     "tilt_clearance_over_pan_deck": {
       "ok": true,
@@ -427,11 +446,12 @@
   },
   "assumptions_and_limits": [
     "CAD/software verification only; no printed part, motor, servo, battery or firmware has been physically built or tested.",
-    "2x 130 12 V motors are assumed to reach 12,000-18,000 RPM no-load on a charged 3S LiPo; loaded RPM is lower and must be measured.",
+    "2 x 130 12 V motors are assumed to reach 12,000-18,000 RPM no-load on a charged 3S LiPo; loaded RPM is lower and must be measured.",
     "Flywheel launch velocity is an analytical estimate, not a measured value.",
     "Printer bed assumed 220 x 220 x 250 mm; check the club printer before slicing.",
-    "STS3215 dimensions (45.2 x 24.7 x 35.2 mm) and 6-inch bearing dims are envelope assumptions; measure parts before final assembly.",
-    "Relay module coil current/5 V rail and ESP32 USB power budget must be checked on the bench."
+    "MG996R dimensions (40.7 x 19.7 x 42.9 mm overall, 26.8 mm ear offset, 49.5 mm ear pitch) and 6-inch bearing dims are envelope assumptions; measure parts before final assembly.",
+    "MG996R servos are driven by ESP32 PWM (50 Hz, 5 V from a 5 A buck); the official ~160 deg usable rotation is assumed, so software pan is limited to \u00b170 deg.",
+    "Relay module coil current/5 V rail, 5 V buck output and ESP32 USB power budget must be checked on the bench."
   ],
-  "elapsed_seconds": 39.6
+  "elapsed_seconds": 41.1
 }

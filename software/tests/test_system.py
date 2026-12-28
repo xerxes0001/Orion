@@ -158,7 +158,7 @@ class TestControllerSafetyGating(unittest.TestCase):
 
     def test_servo_failure_stops_and_disarms(self):
         cfg, clock, ctrl, fire, servos = self.make()
-        def bad_cmd(p, t): raise RuntimeError("servo bus lost")
+        def bad_cmd(p, t): raise RuntimeError("servo link lost")
         servos.command = bad_cmd
         ctrl.arm()
         with self.assertRaises(ControllerError):

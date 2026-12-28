@@ -26,10 +26,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--verbose", action="store_true")
     d.add_argument("--json", action="store_true")
 
-    r = sub.add_parser("run", help="run hardware closed loop (camera + STS bus + ESP32 relay)")
+    r = sub.add_parser("run", help="run hardware closed loop (camera + ESP32 PWM servos/relay)")
     r.add_argument("--config", default=None, help="optional JSON config override")
-    r.add_argument("--servo-port", default=None)
-    r.add_argument("--fire-port", default=None)
+    r.add_argument("--fire-port", default=None, help="ESP32 USB serial port (relay + pan/tilt servos)")
     r.add_argument("--camera", type=int, default=None)
     r.add_argument("--arm", action="store_true", help="enable automatic firing; omit for dry tracking only")
     r.add_argument("--frames", type=int, default=None, help="stop after N frames (default: infinite)")
@@ -37,9 +36,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--fps", type=float, default=None)
     r.add_argument("--telemetry-every", type=int, default=0, help="print JSON status every N frames")
 
-    c = sub.add_parser("calibrate", help="save current pan=0/tilt=0 servo raw positions to JSON")
+    c = sub.add_parser("calibrate", help="centre both PWM servos (0/0) for mechanical horn alignment")
     c.add_argument("--config", default=None)
-    c.add_argument("--servo-port", default=None)
+    c.add_argument("--fire-port", default=None, help="ESP32 USB serial port (relay + pan/tilt servos)")
     c.add_argument("--out", default="orion_calibration.json")
     return p
 
@@ -71,8 +70,6 @@ def cmd_demo(args) -> int:
 
 def cmd_run(args) -> int:
     cfg = load_config(args.config)
-    if args.servo_port:
-        cfg.servos.port = args.servo_port
     if args.fire_port:
         cfg.fire.port = args.fire_port
     if args.camera is not None:
@@ -84,15 +81,16 @@ def cmd_run(args) -> int:
     # imports are lazy so demo/tests work without OpenCV
     from .vision import Camera, detect_orange_target
     camera = Camera(cfg.camera)
-    servos = ServoRig.from_config(cfg.servos)
     fire_transport = SerialLineTransport(cfg.fire.port, cfg.fire.baudrate, cfg.fire.command_timeout_s)
     fire = FireLink(fire_transport, timeout_s=cfg.fire.command_timeout_s)
+    servos = ServoRig.from_config(fire, cfg.servos)
     controller = OrionController(cfg, camera, lambda f: detect_orange_target(f, cfg.camera),
                                  servos, fire, log=lambda m: print(f"[orion {time.strftime('%H:%M:%S')}] {m}",
                                                                    flush=True))
     try:
         fire.stop()  # ensure boot/disarmed relay state
         servos.enable(True)
+        servos.center()
         if args.arm:
             controller.arm()
         else:
@@ -120,19 +118,20 @@ def cmd_run(args) -> int:
         return 130
     finally:
         try:
-            fire.close()
+            servos.close()
         finally:
             try:
-                servos.close()
+                fire.close()
             finally:
                 camera.close()
 
 
 def cmd_calibrate(args) -> int:
-    result = run_calibration(args.config, args.out, args.servo_port)
-    print("Calibration assumes the turret is physically held at pan=0 (barrel forward) and tilt=0 (level).")
+    result = run_calibration(args.config, args.out, args.fire_port)
+    print("Calibration centres both MG996R servos at 0 deg and stops the relay.")
+    print("Install the horns with the barrel pointing forward (pan=0) and the cradle level (tilt=0).")
     print(json.dumps(result, indent=2))
-    print(f"Merge {args.out} into your runtime config or pass it as --config, then verify directions before arming.")
+    print(f"Merge {args.out} into your runtime config or pass it as --config, then verify directions disarmed.")
     return 0
 
 
