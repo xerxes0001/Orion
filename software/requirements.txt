@@ -1,0 +1,4 @@
+# ORION laptop software - install on the laptop only (tests/demo run on stdlib alone)
+pyserial>=3.5
+opencv-python>=4.8
+numpy>=1.24

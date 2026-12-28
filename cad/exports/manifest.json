@@ -1,0 +1,258 @@
+{
+  "project": "ORION",
+  "units": "mm",
+  "printer_bed_assumed_mm": [
+    220.0,
+    220.0,
+    250.0
+  ],
+  "parts": [
+    {
+      "name": "base_left",
+      "quantity": 1,
+      "material": "PLA",
+      "volume_cm3": 142.87,
+      "mass_g_each": 177.2,
+      "bbox_mm": [
+        120.0,
+        200.0,
+        6.0
+      ],
+      "stl": "cad/exports/stl/orion_base_left.stl",
+      "step": "cad/exports/step/parts/orion_base_left.step",
+      "stl_bytes": 107084,
+      "step_bytes": 214049
+    },
+    {
+      "name": "base_right",
+      "quantity": 1,
+      "material": "PLA",
+      "volume_cm3": 143.77,
+      "mass_g_each": 178.3,
+      "bbox_mm": [
+        128.0,
+        200.0,
+        6.0
+      ],
+      "stl": "cad/exports/stl/orion_base_right.stl",
+      "step": "cad/exports/step/parts/orion_base_right.step",
+      "stl_bytes": 125284,
+      "step_bytes": 252323
+    },
+    {
+      "name": "base_splice",
+      "quantity": 2,
+      "material": "PLA",
+      "volume_cm3": 2.25,
+      "mass_g_each": 2.8,
+      "bbox_mm": [
+        64.0,
+        12.0,
+        3.0
+      ],
+      "stl": "cad/exports/stl/orion_base_splice.stl",
+      "step": "cad/exports/step/parts/orion_base_splice.step",
+      "stl_bytes": 26284,
+      "step_bytes": 24909
+    },
+    {
+      "name": "bearing_clamp",
+      "quantity": 1,
+      "material": "PLA",
+      "volume_cm3": 28.49,
+      "mass_g_each": 35.3,
+      "bbox_mm": [
+        172.0,
+        172.0,
+        3.0
+      ],
+      "stl": "cad/exports/stl/orion_bearing_clamp.stl",
+      "step": "cad/exports/step/parts/orion_bearing_clamp.step",
+      "stl_bytes": 102084,
+      "step_bytes": 40031
+    },
+    {
+      "name": "pan_servo_bracket",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 24.36,
+      "mass_g_each": 30.9,
+      "bbox_mm": [
+        66.0,
+        66.0,
+        18.0
+      ],
+      "stl": "cad/exports/stl/orion_pan_servo_bracket.stl",
+      "step": "cad/exports/step/parts/orion_pan_servo_bracket.step",
+      "stl_bytes": 66884,
+      "step_bytes": 84752
+    },
+    {
+      "name": "pan_deck",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 228.07,
+      "mass_g_each": 289.6,
+      "bbox_mm": [
+        150.0,
+        150.0,
+        40.5
+      ],
+      "stl": "cad/exports/stl/orion_pan_deck.stl",
+      "step": "cad/exports/step/parts/orion_pan_deck.step",
+      "stl_bytes": 165684,
+      "step_bytes": 64325
+    },
+    {
+      "name": "yoke_left",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 36.21,
+      "mass_g_each": 46.0,
+      "bbox_mm": [
+        16.0,
+        46.0,
+        104.0
+      ],
+      "stl": "cad/exports/stl/orion_yoke_left.stl",
+      "step": "cad/exports/step/parts/orion_yoke_left.step",
+      "stl_bytes": 54284,
+      "step_bytes": 87257
+    },
+    {
+      "name": "yoke_right",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 146.26,
+      "mass_g_each": 185.7,
+      "bbox_mm": [
+        42.0,
+        46.0,
+        111.0
+      ],
+      "stl": "cad/exports/stl/orion_yoke_right.stl",
+      "step": "cad/exports/step/parts/orion_yoke_right.step",
+      "stl_bytes": 116084,
+      "step_bytes": 87598
+    },
+    {
+      "name": "tilt_servo_cap",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 9.76,
+      "mass_g_each": 12.4,
+      "bbox_mm": [
+        4.6,
+        48.0,
+        60.0
+      ],
+      "stl": "cad/exports/stl/orion_tilt_servo_cap.stl",
+      "step": "cad/exports/step/parts/orion_tilt_servo_cap.step",
+      "stl_bytes": 52684,
+      "step_bytes": 48411
+    },
+    {
+      "name": "cradle_frame",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 191.1,
+      "mass_g_each": 242.7,
+      "bbox_mm": [
+        90.0,
+        118.0,
+        186.0
+      ],
+      "stl": "cad/exports/stl/orion_cradle_frame.stl",
+      "step": "cad/exports/step/parts/orion_cradle_frame.step",
+      "stl_bytes": 196084,
+      "step_bytes": 144616
+    },
+    {
+      "name": "launcher_sled",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 54.45,
+      "mass_g_each": 69.2,
+      "bbox_mm": [
+        64.0,
+        80.0,
+        48.45
+      ],
+      "stl": "cad/exports/stl/orion_launcher_sled.stl",
+      "step": "cad/exports/step/parts/orion_launcher_sled.step",
+      "stl_bytes": 71284,
+      "step_bytes": 87913
+    },
+    {
+      "name": "barrel",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 5.57,
+      "mass_g_each": 7.1,
+      "bbox_mm": [
+        16.0,
+        44.0,
+        16.0
+      ],
+      "stl": "cad/exports/stl/orion_barrel.stl",
+      "step": "cad/exports/step/parts/orion_barrel.step",
+      "stl_bytes": 50484,
+      "step_bytes": 19505
+    },
+    {
+      "name": "flywheel",
+      "quantity": 2,
+      "material": "PETG",
+      "volume_cm3": 4.38,
+      "mass_g_each": 5.6,
+      "bbox_mm": [
+        9.0,
+        26.0,
+        26.0
+      ],
+      "stl": "cad/exports/stl/orion_flywheel.stl",
+      "step": "cad/exports/step/parts/orion_flywheel.step",
+      "stl_bytes": 126884,
+      "step_bytes": 50206
+    },
+    {
+      "name": "hopper_magazine",
+      "quantity": 1,
+      "material": "PLA",
+      "volume_cm3": 32.97,
+      "mass_g_each": 40.9,
+      "bbox_mm": [
+        36.0,
+        30.0,
+        90.0
+      ],
+      "stl": "cad/exports/stl/orion_hopper_magazine.stl",
+      "step": "cad/exports/step/parts/orion_hopper_magazine.step",
+      "stl_bytes": 132884,
+      "step_bytes": 145364
+    },
+    {
+      "name": "feed_chute",
+      "quantity": 1,
+      "material": "PETG",
+      "volume_cm3": 11.81,
+      "mass_g_each": 15.0,
+      "bbox_mm": [
+        26.0,
+        54.0,
+        77.5
+      ],
+      "stl": "cad/exports/stl/orion_feed_chute.stl",
+      "step": "cad/exports/step/parts/orion_feed_chute.step",
+      "stl_bytes": 95084,
+      "step_bytes": 153096
+    }
+  ],
+  "assembly_step": "cad/exports/step/orion_assembly.step",
+  "assembly_step_bytes": 1848361,
+  "assembly_articulated_step": "cad/exports/step/orion_assembly_articulated.step",
+  "assembly_articulated_step_bytes": 1938177,
+  "total_printed_parts_counted": 17,
+  "total_printed_mass_g": 1347.1,
+  "build_seconds": 25.1
+}
